@@ -52,7 +52,10 @@ test.describe('Failures', () => {
     await page.route('**/rest/v1/table_invites*', (route) => route.abort())
     await page.reload()
 
-    await expect(page.getByRole('alert').filter({ hasText: GENERIC_ERROR })).toBeVisible()
+    // supabase-js retries a failed read 3 times (1, 2 and 4 seconds) before giving up
+    await expect(page.getByRole('alert').filter({ hasText: GENERIC_ERROR })).toBeVisible({
+      timeout: 15_000,
+    })
     await expect(tablePage.generateButton).toHaveCount(0)
     await expect(page.getByText('Nenhum link de convite ativo.')).toHaveCount(0)
   })
