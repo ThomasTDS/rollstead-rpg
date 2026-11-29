@@ -31,10 +31,19 @@ export function RenameTable({ tableId, tableName, onRenamed }: RenameTableProps)
     }
     setSaving(true)
     setErrorKey(null)
-    const { error } = await supabase.from('game_tables').update({ name: newName }).eq('id', tableId)
+    // No row back means the database refused it: only the master may rename
+    const { data, error } = await supabase
+      .from('game_tables')
+      .update({ name: newName })
+      .eq('id', tableId)
+      .select('id')
     setSaving(false)
     if (error) {
       setErrorKey(error.code === UNIQUE_VIOLATION ? 'tables.duplicateName' : 'errors.generic')
+      return
+    }
+    if (data.length === 0) {
+      setErrorKey('errors.generic')
       return
     }
     setName(newName)

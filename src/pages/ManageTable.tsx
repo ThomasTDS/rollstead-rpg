@@ -10,6 +10,8 @@ import { TableMembers } from './TableMembers'
 interface InviteState {
   tableId: string
   expiresAt: string | null
+  /** The invite could not be read: whether one is active is unknown. */
+  loadFailed?: boolean
 }
 
 interface ManageTableProps {
@@ -25,6 +27,7 @@ export function ManageTable({ tableId, tableName, onRenamed }: ManageTableProps)
   // The plain link exists only here, right after generating it: the database keeps a hash
   const [link, setLink] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
   const [working, setWorking] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -35,8 +38,10 @@ export function ManageTable({ tableId, tableName, onRenamed }: ManageTableProps)
       .select('expires_at')
       .eq('table_id', tableId)
       .maybeSingle()
-      .then(({ data }) => {
-        if (active) setInvite({ tableId, expiresAt: data?.expires_at ?? null })
+      .then(({ data, error }) => {
+        if (active) {
+          setInvite({ tableId, expiresAt: data?.expires_at ?? null, loadFailed: Boolean(error) })
+        }
       })
     return () => {
       active = false
@@ -56,6 +61,7 @@ export function ManageTable({ tableId, tableName, onRenamed }: ManageTableProps)
     setInvite({ tableId, expiresAt })
     setLink(`${window.location.origin}/convite/${data}`)
     setCopied(false)
+    setCopyFailed(false)
   }
 
   async function revoke() {
@@ -72,8 +78,15 @@ export function ManageTable({ tableId, tableName, onRenamed }: ManageTableProps)
   }
 
   async function copy(text: string) {
-    await navigator.clipboard.writeText(text)
-    setCopied(true)
+    setCopyFailed(false)
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+    } catch {
+      // Blocked by the browser or its settings: the link is still on screen to copy by hand
+      setCopied(false)
+      setCopyFailed(true)
+    }
   }
 
   if (invite?.tableId !== tableId) return null
@@ -96,13 +109,23 @@ export function ManageTable({ tableId, tableName, onRenamed }: ManageTableProps)
           >
             {copied ? t('manage.copied') : t('manage.copy')}
           </Button>
+          {copyFailed && (
+            <p role="alert" className="mt-4 font-bold text-window-accent">
+              {t('manage.copyFailed')}
+            </p>
+          )}
         </>
       )}
 
+      {invite.loadFailed && (
+        <p role="alert" className="mt-4 font-bold text-window-accent">
+          {t('errors.generic')}
+        </p>
+      )}
       {expiryDate && !link && <p className="mt-4">{t('manage.active', { date: expiryDate })}</p>}
-      {!expiryDate && <p className="mt-4">{t('manage.noInvite')}</p>}
+      {!expiryDate && !invite.loadFailed && <p className="mt-4">{t('manage.noInvite')}</p>}
 
-      {!link && (
+      {!link && !invite.loadFailed && (
         <Button
           disabled={working}
           onClick={() => {

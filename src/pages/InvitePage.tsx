@@ -7,8 +7,10 @@ import { supabase } from '../lib/supabase'
 
 interface Invite {
   token: string
-  /** Null when the link is invalid, expired or revoked. */
+  /** Null when the link is invalid, expired or revoked, or could not be checked. */
   table: { id: string; name: string; isMember: boolean } | null
+  /** The check itself failed: the link may still be good, so it is not called invalid. */
+  failed: boolean
 }
 
 type InviteError = 'invites.tableFull' | 'invites.invalid' | 'errors.generic'
@@ -28,12 +30,13 @@ export function InvitePage({ token }: { token: string }) {
 
   useEffect(() => {
     let active = true
-    void supabase.rpc('get_invite', { invite_token: token }).then(({ data }) => {
+    void supabase.rpc('get_invite', { invite_token: token }).then(({ data, error }) => {
       if (!active) return
       const row = data?.[0]
       setInvite({
         token,
         table: row ? { id: row.table_id, name: row.table_name, isMember: row.is_member } : null,
+        failed: Boolean(error),
       })
     })
     return () => {
@@ -59,7 +62,11 @@ export function InvitePage({ token }: { token: string }) {
   return (
     <Window>
       <h1 className="text-3xl font-bold text-window-accent">
-        {invite.table ? t('invites.title') : t('invites.invalid')}
+        {invite.table
+          ? t('invites.title')
+          : invite.failed
+            ? t('errors.generic')
+            : t('invites.invalid')}
       </h1>
       {invite.table && (
         <>

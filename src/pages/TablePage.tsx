@@ -11,6 +11,8 @@ interface LoadedTable {
   id: string
   /** Null when the user is not a member: to them, the table does not exist. */
   seat: { name: string; isMaster: boolean } | null
+  /** The table could not be loaded: not the same as a table that does not exist. */
+  failed: boolean
 }
 
 export function TablePage({ id }: { id: string }) {
@@ -27,11 +29,12 @@ export function TablePage({ id }: { id: string }) {
       .select('name, role')
       .eq('id', id)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (active) {
           setTable({
             id,
             seat: data ? { name: data.name, isMaster: data.role === 'master' } : null,
+            failed: Boolean(error),
           })
         }
       })
@@ -45,14 +48,14 @@ export function TablePage({ id }: { id: string }) {
   return (
     <Window>
       <h1 className="text-3xl font-bold text-window-accent">
-        {table.seat?.name ?? t('tables.notFound')}
+        {table.seat?.name ?? (table.failed ? t('errors.generic') : t('tables.notFound'))}
       </h1>
       {table.seat?.isMaster && (
         <ManageTable
           tableId={id}
           tableName={table.seat.name}
           onRenamed={(name) => {
-            setTable({ id, seat: { name, isMaster: true } })
+            setTable({ id, seat: { name, isMaster: true }, failed: false })
           }}
         />
       )}
@@ -61,7 +64,7 @@ export function TablePage({ id }: { id: string }) {
           tableId={id}
           userId={userId}
           onAlreadyRemoved={() => {
-            setTable({ id, seat: null })
+            setTable({ id, seat: null, failed: false })
           }}
         />
       )}

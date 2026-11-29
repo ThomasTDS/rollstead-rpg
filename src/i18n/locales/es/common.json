@@ -87,6 +87,7 @@
     "linkOnce": "Cópialo ahora: por seguridad, este enlace solo aparece una vez.",
     "copy": "Copiar enlace",
     "copied": "¡Copiado!",
+    "copyFailed": "No se pudo copiar. Selecciona el enlace de arriba y cópialo a mano.",
     "revoke": "Revocar enlace",
     "membersTitle": "Participantes",
     "remove": "Quitar",
