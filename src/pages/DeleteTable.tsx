@@ -22,9 +22,14 @@ export function DeleteTable({ tableId, tableName }: DeleteTableProps) {
     event.preventDefault()
     setDeleting(true)
     setFailed(false)
-    const { error } = await supabase.from('game_tables').delete().eq('id', tableId)
+    // No row back means the database refused it: only the master may delete
+    const { data, error } = await supabase
+      .from('game_tables')
+      .delete()
+      .eq('id', tableId)
+      .select('id')
     setDeleting(false)
-    if (error) {
+    if (error || data.length === 0) {
       setFailed(true)
       return
     }

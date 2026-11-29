@@ -87,6 +87,7 @@
     "linkOnce": "Copy it now: for security, this link is shown only once.",
     "copy": "Copy link",
     "copied": "Copied!",
+    "copyFailed": "Couldn't copy. Select the link above and copy it by hand.",
     "revoke": "Revoke link",
     "membersTitle": "Participants",
     "remove": "Remove",
