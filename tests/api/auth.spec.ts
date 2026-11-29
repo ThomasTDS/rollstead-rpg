@@ -1,11 +1,11 @@
 import { expireLogin, readLoginEmail, uniqueEmail } from '../support/local-supabase'
-import { expect, test } from './fixtures'
+import { codeRequest, expect, test } from './fixtures'
 
 test.describe('Email login', () => {
   test('signs in once with the emailed code', async ({ authApi, supabaseConfig }) => {
     const email = uniqueEmail()
 
-    const request = await authApi.post('otp', { data: { email } })
+    const request = await authApi.post('otp', { data: codeRequest(email) })
     expect(request.status()).toBe(200)
 
     const { code } = await readLoginEmail(supabaseConfig.mailpitUrl, email)
@@ -17,7 +17,7 @@ test.describe('Email login', () => {
 
   test('rejects a wrong code', async ({ authApi, supabaseConfig }) => {
     const email = uniqueEmail()
-    await authApi.post('otp', { data: { email } })
+    await authApi.post('otp', { data: codeRequest(email) })
     const { code } = await readLoginEmail(supabaseConfig.mailpitUrl, email)
     const wrongCode = code === '000000' ? '000001' : '000000'
 
@@ -30,7 +30,7 @@ test.describe('Email login', () => {
 
   test('rejects an expired code', async ({ authApi, supabaseConfig }) => {
     const email = uniqueEmail()
-    await authApi.post('otp', { data: { email } })
+    await authApi.post('otp', { data: codeRequest(email) })
     const { code } = await readLoginEmail(supabaseConfig.mailpitUrl, email)
 
     expireLogin(email)
@@ -40,8 +40,15 @@ test.describe('Email login', () => {
   })
 
   test('rejects an invalid email address', async ({ authApi }) => {
-    const response = await authApi.post('otp', { data: { email: 'not-an-email' } })
+    const response = await authApi.post('otp', { data: codeRequest('not-an-email') })
 
     expect(response.status()).toBe(400)
+  })
+
+  test('refuses a code request without the anti-bot check', async ({ authApi }) => {
+    const response = await authApi.post('otp', { data: { email: uniqueEmail() } })
+
+    expect(response.status()).toBe(400)
+    expect(await response.json()).toMatchObject({ error_code: 'captcha_failed' })
   })
 })

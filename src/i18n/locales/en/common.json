@@ -17,11 +17,13 @@
     "codeLabel": "6-digit code",
     "verifyCode": "Confirm",
     "useAnotherEmail": "Use another email",
+    "captchaPending": "Checking that you are a person…",
     "errors": {
       "invalidCode": "Invalid or expired code.",
       "invalidLink": "This link is invalid, expired or already used. Request a new one.",
       "invalidEmail": "Check the email you typed.",
-      "tooManyRequests": "Too many attempts. Wait a moment and try again."
+      "tooManyRequests": "Too many attempts. Wait a moment and try again.",
+      "captchaFailed": "We couldn't confirm that you are a person. Reload the page and try again."
     },
     "testLogin": "Test login",
     "testLoginAs": "Sign in as {{name}} ({{role}})"

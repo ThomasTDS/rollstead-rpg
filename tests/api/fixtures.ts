@@ -17,6 +17,17 @@ const verifySchema = z.object({
   user: z.object({ id: z.uuid() }),
 })
 
+/**
+ * Token of Cloudflare's Turnstile test keys. The local Supabase checks it against the test
+ * secret in supabase/config.toml, which accepts it; a real secret would refuse it.
+ */
+export const CAPTCHA_TEST_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX'
+
+/** Body of a login code request, with the anti-bot token the API now requires. */
+export function codeRequest(email: string) {
+  return { email, gotrue_meta_security: { captcha_token: CAPTCHA_TEST_TOKEN } }
+}
+
 export interface SignedInUser {
   id: string
   api: APIRequestContext
@@ -87,7 +98,7 @@ export const test = base.extend<ApiFixtures, ApiWorkerFixtures>({
 
     await use(async () => {
       const email = uniqueEmail()
-      await authApi.post('otp', { data: { email } })
+      await authApi.post('otp', { data: codeRequest(email) })
       const { code } = await readLoginEmail(supabaseConfig.mailpitUrl, email)
       const response = await authApi.post('verify', { data: { type: 'email', email, token: code } })
       const { access_token: token, user } = verifySchema.parse(await response.json())

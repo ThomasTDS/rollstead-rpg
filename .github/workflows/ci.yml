@@ -47,6 +47,15 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://tfvnmafqramhmmbhmsvb.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'no-key-in-this-build' }}
+          # Public site key of the Turnstile widget (repository variable)
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+
+      # Production with the login captcha on and no site key would lock everyone out
+      - name: Captcha site key in the production build
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: grep -rqF -- "$TURNSTILE_SITE_KEY" dist
+        env:
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || 'missing-turnstile-site-key' }}
 
       # The test login must never reach production
       - name: Test login left out of the bundle
@@ -165,6 +174,8 @@ jobs:
           npm run build
         env:
           VITE_TEST_LOGIN: 'true'
+          # Cloudflare's Turnstile test key: always passes, matched by the test secret
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
       - name: Install Chromium
         run: npx playwright install --with-deps --only-shell chromium
