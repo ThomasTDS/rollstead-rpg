@@ -23,6 +23,11 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # Supabase CLI 3.4 starts the local stack without our email templates (content_path),
+      # so the login emails lose their code and the API and E2E tests fail. Held on 3.0.x
+      # until supabase/cli#7527 ships; then remove this rule and test the update.
+      - dependency-name: supabase
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
