@@ -37,6 +37,7 @@
   },
   "tables": {
     "duplicateName": "You already have a table with this name.",
+    "limitReached": "You have reached the limit of {{max}} tables as game master. Delete one to create another.",
     "title": "My tables",
     "greeting": "Hello, {{name}}!",
     "empty": "Create your first table.",

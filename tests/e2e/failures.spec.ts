@@ -114,4 +114,18 @@ test.describe('Failures', () => {
     await expect(page.getByRole('alert').filter({ hasText: GENERIC_ERROR })).toBeVisible()
     await expect(tablePage.title('A Mina Perdida')).toBeVisible()
   })
+
+  test('a master at the table limit is told so', async ({ signUp, tablesPage, page }) => {
+    await signUp(page, 'Ana')
+    // The database refuses the 51st table with this error (create_table, DEC-041)
+    await page.route('**/rest/v1/rpc/create_table', (route) =>
+      route.fulfill({ status: 400, json: { code: 'P0001', message: 'table_limit' } }),
+    )
+
+    await tablesPage.createTable('Mesa 51')
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Você chegou ao limite de 50 mesas como mestre. Exclua uma para criar outra.',
+    )
+  })
 })
