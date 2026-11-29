@@ -5,6 +5,7 @@ import { useAuth } from '../auth/auth-context'
 import { authErrorKey, type AuthErrorKey } from '../auth/auth-errors'
 import { safeNextPath } from '../auth/next-path'
 import { Button, TextButton } from '../components/Button'
+import { Captcha, CAPTCHA_SITE_KEY } from '../components/Captcha'
 import { Field } from '../components/Field'
 import { Window } from '../components/Window'
 import { supabase } from '../lib/supabase'
@@ -24,8 +25,41 @@ export function LoginPage() {
   const [errorKey, setErrorKey] = useState<AuthErrorKey | 'auth.errors.invalidLink' | null>(() =>
     window.location.hash.includes('error_code=') ? 'auth.errors.invalidLink' : null,
   )
+  // Anti-bot check (Turnstile): every token is good for one request, then a new one is drawn
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaRound, setCaptchaRound] = useState(0)
+  const [captchaFailed, setCaptchaFailed] = useState(false)
+  const waitingForCaptcha = Boolean(CAPTCHA_SITE_KEY) && captchaToken === null
+
+  function newCaptcha() {
+    setCaptchaToken(null)
+    setCaptchaRound((round) => round + 1)
+  }
 
   if (session) return <Redirect to={next} replace />
+
+  // Above the send button, where the person looks; after a code is sent only the test login
+  // still needs it, below the form. A new place means a new widget, which is fine:
+  // each token is good for one request anyway.
+  const captcha = (
+    <>
+      <Captcha
+        key={captchaRound}
+        onToken={(token) => {
+          setCaptchaToken(token)
+          if (token) setCaptchaFailed(false)
+        }}
+        onError={() => {
+          setCaptchaFailed(true)
+        }}
+      />
+      {waitingForCaptcha && !captchaFailed && !codeSent && (
+        <p role="status" className="mt-4 text-sm">
+          {t('auth.captchaPending')}
+        </p>
+      )}
+    </>
+  )
 
   async function requestCode(event: SyntheticEvent) {
     event.preventDefault()
@@ -33,9 +67,13 @@ export function LoginPage() {
     setErrorKey(null)
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}${next}` },
+      options: {
+        emailRedirectTo: `${window.location.origin}${next}`,
+        captchaToken: captchaToken ?? undefined,
+      },
     })
     setSending(false)
+    newCaptcha()
     if (error) {
       setErrorKey(authErrorKey(error.code))
       return
@@ -108,10 +146,18 @@ export function LoginPage() {
               setEmail(event.target.value)
             }}
           />
-          <Button type="submit" disabled={sending}>
+          {captcha}
+          <Button type="submit" disabled={sending || waitingForCaptcha}>
             {t('auth.sendCode')}
           </Button>
         </form>
+      )}
+
+      {codeSent && TEST_LOGIN && captcha}
+      {captchaFailed && (
+        <p role="alert" className="mt-4 font-bold text-window-accent">
+          {t('auth.errors.captchaFailed')}
+        </p>
       )}
 
       {errorKey && (
@@ -120,7 +166,9 @@ export function LoginPage() {
         </p>
       )}
 
-      {TEST_LOGIN && <TestLogin />}
+      {TEST_LOGIN && (
+        <TestLogin captchaToken={waitingForCaptcha ? null : captchaToken} onUsed={newCaptcha} />
+      )}
     </Window>
   )
 }

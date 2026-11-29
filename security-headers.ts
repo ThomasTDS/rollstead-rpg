@@ -14,7 +14,9 @@ export function securityHeaders(supabaseUrl: string): Record<string, string> {
   const realtime = `${api.protocol === 'https:' ? 'wss:' : 'ws:'}//${api.host}`
   const contentPolicy = [
     "default-src 'self'",
-    "script-src 'self'",
+    // Cloudflare Turnstile, the anti-bot check of the login: its script and its frame
+    "script-src 'self' https://challenges.cloudflare.com",
+    'frame-src https://challenges.cloudflare.com',
     "style-src 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",

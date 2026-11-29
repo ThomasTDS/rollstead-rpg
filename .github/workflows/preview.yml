@@ -71,6 +71,7 @@ jobs:
           VITE_SUPABASE_URL: https://${{ env.SUPABASE_PROJECT_REF }}.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_STAGING_PUBLISHABLE_KEY }}
           VITE_TEST_LOGIN: 'true'
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
 
       - name: Publish the Cloudflare preview
         id: preview

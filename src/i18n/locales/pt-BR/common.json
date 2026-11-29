@@ -17,11 +17,13 @@
     "codeLabel": "Código de 6 dígitos",
     "verifyCode": "Confirmar",
     "useAnotherEmail": "Usar outro e-mail",
+    "captchaPending": "Confirmando que você é uma pessoa…",
     "errors": {
       "invalidCode": "Código inválido ou expirado.",
       "invalidLink": "Este link é inválido, expirou ou já foi usado. Peça um novo.",
       "invalidEmail": "Confira o e-mail digitado.",
-      "tooManyRequests": "Muitas tentativas. Aguarde um pouco e tente de novo."
+      "tooManyRequests": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+      "captchaFailed": "Não deu para confirmar que você é uma pessoa. Recarregue a página e tente de novo."
     },
     "testLogin": "Login de teste",
     "testLoginAs": "Entrar como {{name}} ({{role}})"
