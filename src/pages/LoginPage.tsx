@@ -38,6 +38,29 @@ export function LoginPage() {
 
   if (session) return <Redirect to={next} replace />
 
+  // Above the send button, where the person looks; after a code is sent only the test login
+  // still needs it, below the form. A new place means a new widget, which is fine:
+  // each token is good for one request anyway.
+  const captcha = (
+    <>
+      <Captcha
+        key={captchaRound}
+        onToken={(token) => {
+          setCaptchaToken(token)
+          if (token) setCaptchaFailed(false)
+        }}
+        onError={() => {
+          setCaptchaFailed(true)
+        }}
+      />
+      {waitingForCaptcha && !captchaFailed && !codeSent && (
+        <p role="status" className="mt-4 text-sm">
+          {t('auth.captchaPending')}
+        </p>
+      )}
+    </>
+  )
+
   async function requestCode(event: SyntheticEvent) {
     event.preventDefault()
     setSending(true)
@@ -123,27 +146,14 @@ export function LoginPage() {
               setEmail(event.target.value)
             }}
           />
+          {captcha}
           <Button type="submit" disabled={sending || waitingForCaptcha}>
             {t('auth.sendCode')}
           </Button>
         </form>
       )}
 
-      <Captcha
-        key={captchaRound}
-        onToken={(token) => {
-          setCaptchaToken(token)
-          if (token) setCaptchaFailed(false)
-        }}
-        onError={() => {
-          setCaptchaFailed(true)
-        }}
-      />
-      {waitingForCaptcha && !captchaFailed && !codeSent && (
-        <p role="status" className="mt-4 text-sm">
-          {t('auth.captchaPending')}
-        </p>
-      )}
+      {codeSent && TEST_LOGIN && captcha}
       {captchaFailed && (
         <p role="alert" className="mt-4 font-bold text-window-accent">
           {t('auth.errors.captchaFailed')}

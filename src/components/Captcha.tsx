@@ -104,5 +104,5 @@ export function Captcha({ onToken, onError }: CaptchaProps) {
   }, [language])
 
   if (!CAPTCHA_SITE_KEY) return null
-  return <div ref={container} className="mt-4" />
+  return <div ref={container} data-testid="captcha" className="mt-4" />
 }

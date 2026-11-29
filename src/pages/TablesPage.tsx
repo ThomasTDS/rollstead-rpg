@@ -5,12 +5,19 @@ import { useAuth } from '../auth/auth-context'
 import { Button, TextButton } from '../components/Button'
 import { Field } from '../components/Field'
 import { Window } from '../components/Window'
-import { MAX_TABLE_NAME_LENGTH, normalizeName } from '../lib/names'
+import { MAX_TABLE_NAME_LENGTH, MAX_TABLES_PER_MASTER, normalizeName } from '../lib/names'
 import { UNIQUE_VIOLATION } from '../lib/postgres-errors'
 import { supabase } from '../lib/supabase'
 import { TableList, type TableRow } from './TableList'
 
-type CreateError = 'tables.invalidName' | 'tables.duplicateName' | 'errors.generic'
+type CreateError =
+  'tables.invalidName' | 'tables.duplicateName' | 'tables.limitReached' | 'errors.generic'
+
+function createErrorKey(code: string, message: string): CreateError {
+  if (code === UNIQUE_VIOLATION) return 'tables.duplicateName'
+  if (message === 'table_limit') return 'tables.limitReached'
+  return 'errors.generic'
+}
 
 export function TablesPage() {
   const { t } = useTranslation()
@@ -51,7 +58,7 @@ export function TablesPage() {
     const { data, error } = await supabase.rpc('create_table', { table_name: name })
     setCreating(false)
     if (error) {
-      setErrorKey(error.code === UNIQUE_VIOLATION ? 'tables.duplicateName' : 'errors.generic')
+      setErrorKey(createErrorKey(error.code, error.message))
       return
     }
     navigate(`/mesas/${data}`)
@@ -91,7 +98,10 @@ export function TablesPage() {
         </Button>
         {errorKey && (
           <p role="alert" className="mt-4 font-bold text-window-accent">
-            {t(errorKey, { max: MAX_TABLE_NAME_LENGTH })}
+            {t(errorKey, {
+              max:
+                errorKey === 'tables.limitReached' ? MAX_TABLES_PER_MASTER : MAX_TABLE_NAME_LENGTH,
+            })}
           </p>
         )}
       </form>
