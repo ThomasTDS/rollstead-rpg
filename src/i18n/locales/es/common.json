@@ -37,6 +37,7 @@
   },
   "tables": {
     "duplicateName": "Ya tienes una mesa con ese nombre.",
+    "limitReached": "Llegaste al límite de {{max}} mesas como máster. Elimina una para crear otra.",
     "title": "Mis mesas",
     "greeting": "¡Hola, {{name}}!",
     "empty": "Crea tu primera mesa.",
