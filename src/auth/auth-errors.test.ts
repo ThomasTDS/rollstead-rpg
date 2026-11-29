@@ -8,6 +8,7 @@ describe('authErrorKey', () => {
     ['over_request_rate_limit', 'auth.errors.tooManyRequests'],
     ['email_address_invalid', 'auth.errors.invalidEmail'],
     ['validation_failed', 'auth.errors.invalidEmail'],
+    ['captcha_failed', 'auth.errors.captchaFailed'],
   ])('maps %s', (code, key) => {
     expect(authErrorKey(code)).toBe(key)
   })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextButton } from '../components/Button'
+import { CAPTCHA_SITE_KEY } from '../components/Captcha'
 import { supabase } from '../lib/supabase'
 
 // The accounts of supabase/seed.sql. They exist only locally and in staging, and this
@@ -13,14 +14,25 @@ const ACCOUNTS = [
   { name: 'Caio', email: 'caio@teste.rollstead.com.br', role: 'player' },
 ] as const
 
+interface TestLoginProps {
+  /** Turnstile token from the login page, when the build has the check. */
+  captchaToken: string | null
+  onUsed: () => void
+}
+
 /** One click login for manual tests, shown only in builds with VITE_TEST_LOGIN. */
-export function TestLogin() {
+export function TestLogin({ captchaToken, onUsed }: TestLoginProps) {
   const { t } = useTranslation()
   const [failed, setFailed] = useState(false)
 
   async function enter(email: string) {
     setFailed(false)
-    const { error } = await supabase.auth.signInWithPassword({ email, password: PASSWORD })
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: PASSWORD,
+      options: { captchaToken: captchaToken ?? undefined },
+    })
+    onUsed()
     if (error) setFailed(true)
   }
 
@@ -30,6 +42,7 @@ export function TestLogin() {
       {ACCOUNTS.map(({ name, email, role }) => (
         <TextButton
           key={email}
+          disabled={Boolean(CAPTCHA_SITE_KEY) && captchaToken === null}
           onClick={() => {
             void enter(email)
           }}
